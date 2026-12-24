@@ -216,7 +216,10 @@ def _run_script(
     ]
     if extra_args:
         cmd.extend(extra_args)
-    return subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+    # PowerShell 7 can export a module search path incompatible with 5.1.
+    # Let the child initialise its own Windows PowerShell module directories.
+    env = {k: v for k, v in os.environ.items() if k.upper() != "PSMODULEPATH"}
+    return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=120)
 
 
 pytestmark = pytest.mark.skipif(

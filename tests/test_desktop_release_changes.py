@@ -68,12 +68,28 @@ def test_complete_change_set(history, tmp_path, kind, required):
             "mixed-large": [f"tests/test_{i}.py" for i in range(400)] + ["src/application.py"],
         }[kind]
         for name in names:
+            if os.name == "nt" and "\n" in name:
+                # Construct this tree directly below, without a Win32 checkout.
+                continue
             target = repo / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text("changed\n")
     git("add", "-A")
-    git("commit", "--quiet", "-m", "changes")
-    output, message = decide(repo, before, git("rev-parse", "HEAD"), tmp_path)
+    if os.name == "nt" and kind == "odd-test-name":
+        blob = git("rev-parse", "HEAD:tests/test_old.py")
+        def tree_with_entry(ref, entry):
+            listing = subprocess.check_output(["git", "ls-tree", "-z", ref], cwd=repo)
+            return subprocess.check_output(["git", "mktree", "-z"], cwd=repo,
+                                           input=listing + entry.encode() + b"\0").decode().strip()
+        tests = tree_with_entry("HEAD:tests", f"100644 blob {blob}\ttest_odd\nname.py")
+        root = subprocess.check_output(["git", "ls-tree", "-z", "HEAD"], cwd=repo)
+        root = root.replace(git("rev-parse", "HEAD:tests").encode(), tests.encode())
+        tree = subprocess.check_output(["git", "mktree", "-z"], cwd=repo, input=root).decode().strip()
+        after = git("commit-tree", tree, "-p", before, "-m", "changes")
+    else:
+        git("commit", "--quiet", "-m", "changes")
+        after = git("rev-parse", "HEAD")
+    output, message = decide(repo, before, after, tmp_path)
     assert output == f"required={str(required).lower()}"
     assert message.startswith(("📦", "⏭️"))
 

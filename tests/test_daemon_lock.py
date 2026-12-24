@@ -93,28 +93,29 @@ def test_override_directory_is_created(tmp_path, monkeypatch):
 def test_process_lock_survives_refusal_and_recovers_after_process_death(tmp_path):
     path = tmp_path / "daemon.lock"
     child_code = """
-import sys
+import os, sys
 sys.path.insert(0, sys.argv[2])
 from pathlib import Path
 from jarvis.daemon_lock import acquire_daemon_lock
 held = acquire_daemon_lock(Path(sys.argv[1]))
 assert held is not None
-print("LOCKED", flush=True)
+print("LOCKED", os.getpid(), flush=True)
 sys.stdin.read()
+os._exit(7)  # Abrupt termination without releasing the lock explicitly.
 """
     child = subprocess.Popen([sys.executable, "-u", "-c", child_code, str(path), str(Path(__file__).resolve().parents[1] / "src")],
                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         ready = child.stdout.readline().strip()
-        if ready != "LOCKED":
+        if not ready.startswith("LOCKED "):
             _, error = child.communicate(timeout=10)
             pytest.fail(f"Child did not acquire the lock: {ready} {error}")
-        assert lock_holder_pid(path) == child.pid
+        assert lock_holder_pid(path) == int(ready.split()[1])
         assert acquire_daemon_lock(path) is None
-        assert lock_holder_pid(path) == child.pid
+        assert lock_holder_pid(path) == int(ready.split()[1])
     finally:
-        child.kill()
         child.communicate(timeout=10)
+    assert child.returncode == 7
     held = acquire_daemon_lock(path)
     assert held is not None
     release_daemon_lock(held)

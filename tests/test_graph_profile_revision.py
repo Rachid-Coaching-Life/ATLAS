@@ -1,4 +1,5 @@
 """Profile revisions survive reopen and reflect nested User/Directives writes."""
+import os
 import sqlite3
 
 import pytest
@@ -62,7 +63,7 @@ def test_existing_graph_data_survives_revision_schema_initialisation(tmp_path):
         store.close()
 
 
-@pytest.mark.parametrize('filename', ['graph.db', 'graph ?#%.db'])
+@pytest.mark.parametrize('filename', ['graph.db', 'graph %3F#%.db' if os.name == 'nt' else 'graph ?#%.db'])
 def test_read_only_store_reads_existing_facts_and_rejects_writes(tmp_path, filename):
     path = str(tmp_path / filename)
     writer = GraphMemoryStore(path)
