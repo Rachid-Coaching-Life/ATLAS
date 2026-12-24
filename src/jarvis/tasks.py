@@ -344,6 +344,58 @@ def _read_spoken_named_pdf(title: str, folder_hint: Optional[str] = None) -> str
     )
 
 
+def _desktop_target(prompt: str) -> Optional[str]:
+    match = re.fullmatch(r"(?:atlas[ ,]+)?(?:ouvre|lance|démarre) +([a-z ]+)[.!]?",
+                         prompt.strip().casefold())
+    if not match:
+        return None
+    return {
+        "word": "Word", "microsoft word": "Word",
+        "visual studio code": "Visual Studio Code", "vs code": "Visual Studio Code",
+        "mon navigateur": "Navigateur", "le navigateur": "Navigateur",
+        "ma suite de travail": "Suite", "mon dossier de documents": "Documents",
+        "mes documents": "Documents",
+    }.get(" ".join(match[1].split()))
+
+
+def _desktop_path(target: str) -> Path:
+    if target == "Documents":
+        return _local_inventory_directory("Documents")
+    if target == "Navigateur":
+        return Path(__file__).with_name("start.html")
+    roots = [Path(os.environ[key]) for key in ("ProgramFiles", "ProgramFiles(x86)")
+             if os.environ.get(key)]
+    if target == "Word":
+        paths = [root / "Microsoft Office" / layout / "Office16" / "WINWORD.EXE"
+                 for root in roots for layout in ("root", "")]
+    elif target == "Visual Studio Code":
+        if os.environ.get("LOCALAPPDATA"):
+            roots.append(Path(os.environ["LOCALAPPDATA"]) / "Programs")
+        paths = [root / "Microsoft VS Code" / "Code.exe" for root in roots]
+    else:
+        raise ValueError("Application non autorisée.")
+    for path in paths:
+        if path.is_absolute() and path.is_file():
+            return path
+    raise FileNotFoundError(f"{target} introuvable aux emplacements habituels.")
+
+
+def _launch_desktop(target: str) -> str:
+    if not hasattr(os, "startfile"):
+        raise RuntimeError("Cette ouverture nécessite Windows.")
+    names = ("Word", "Visual Studio Code") if target == "Suite" else (target,)
+    paths = [_desktop_path(name) for name in names]
+    sent = []
+    for name, path in zip(names, paths):
+        try:
+            os.startfile(str(path))
+        except OSError:
+            detail = f" Déjà transmis à Windows : {', '.join(sent)}." if sent else ""
+            raise RuntimeError(f"Windows a refusé la demande pour {name}.{detail}") from None
+        sent.append(name)
+    return "Demande transmise à Windows pour " + ", ".join(sent) + ". Vérifiez l’ouverture."
+
+
 def _direct_voice_task_prompt(
     query: str, wake_word: str = "ATLAS", wake_aliases=(),
     *, pending_pdf_title: Optional[str] = None,
@@ -380,7 +432,8 @@ def _direct_voice_task_prompt(
         if qualifier:
             return f"Ouvre mon {pending_pdf_title} {qualifier}"
     if (
-        _is_direct_system_status_task(clean)
+        _desktop_target(clean) is not None
+        or _is_direct_system_status_task(clean)
         or _direct_file_list_folder(clean) is not None
         or _direct_pdf_list_folder(clean) is not None
         or _direct_recursive_pdf_folder(clean) is not None
@@ -549,7 +602,9 @@ class TaskManager:
             self._persist(task)
             self._emit(task)
         try:
-            if _is_direct_system_status_task(task.prompt):
+            if target := _desktop_target(task.prompt):
+                result = _launch_desktop(target)
+            elif _is_direct_system_status_task(task.prompt):
                 # A read-only, deterministic action: no tool router,
                 # inference, network or extra daemon is required.
                 from .tools.registry import run_tool_with_retries

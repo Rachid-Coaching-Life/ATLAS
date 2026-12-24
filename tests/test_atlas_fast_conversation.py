@@ -99,5 +99,5 @@ def test_invitation_to_talk_answers_immediately_without_llm_or_tools():
             db=object(), cfg=SimpleNamespace(), tts=voice,
             text="Atlas, de quoi veux-tu qu'on dise ?", dialogue_memory=None,
         )
-    assert "De quoi as-tu envie de parler" in result
+    assert "De quoi souhaitez-vous parler" in result
     voice.speak.assert_called_once_with(result)

@@ -47,3 +47,6 @@ create no task. Protocol diagnostics omit command payloads.
 Queue capacity and history limits are positive integers. The desktop and task
 service share the default terminal-history limit. Invalid limits are rejected
 before executor creation.
+
+## Ouvertures Windows
+Les demandes simples et exactes passent par TaskManager sans modèle. Word et VS Code utilisent uniquement les installations connues. La suite prévalide les deux exécutables. Documents reste dans le profil. Le navigateur utilise l’association HTML locale. Windows confirme uniquement la transmission.
