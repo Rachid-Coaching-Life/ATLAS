@@ -575,6 +575,8 @@ class VoiceListener(threading.Thread):
             if self.capture_paused or not self._capture_pause_reset_pending:
                 return
             self._capture_pause_reset_pending = False
+            self._atlas_pending = None
+            self._atlas_messages = None
             self._transcript_buffer.clear()
             self.state_manager.reset_engagement()
 

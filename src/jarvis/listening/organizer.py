@@ -50,7 +50,7 @@ def summary(db, manager, brief):
 
 def confirm(owner, phrase, pending):
     deadline, expected, action = pending
-    if time.monotonic() >= deadline or phrase.casefold() != expected:
+    if time.monotonic() >= deadline or phrase.casefold().replace("'", "’") != expected:
         return "Action annulée."
     return action()
 
@@ -69,6 +69,11 @@ def respond(owner, text, manager):
                "aide moi à comprendre cette fenêtre"):
         from ..tools.builtin.screenshot import explain_window
         return explain_window()
+    if key == "exporte mon agenda":
+        owner._atlas_pending = time.monotonic() + 40, "je confirme l’export", export_calendar
+        return "Exporter toutes vos entrées locales dans un fichier ? Dites je confirme l’export."
+    if re.match(r"(?:efface|supprime|vide|purge) (?:tout|tous|toutes|définitivement|la corbeille)", key):
+        return "Cette opération globale ou définitive est bloquée."
     from . import mailbox
     mail = mailbox.handle(owner, phrase)
     if mail is not None:
@@ -123,3 +128,42 @@ def private_reply(owner, text, manager):
         return respond(owner, text, manager)
     except (ValueError, sqlite3.Error, OSError):
         return "Opération indisponible. Vérifiez votre agenda et la date au format jour/mois/année à heure:minutes."
+
+
+def _fold(line):
+    """Fold iCalendar content at 75 UTF-8 octets without splitting code points."""
+    current = ""
+    for char in line:
+        if len((current + char).encode()) > 75:
+            yield current
+            current = " "
+        current += char
+    yield current
+
+
+def export_calendar():
+    from datetime import timezone
+    import uuid
+
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ATLAS//Agenda//FR"]
+    with closing(agenda()) as db:
+        rows = db.execute("SELECT id,kind,title,starts FROM events WHERE removed=0 ORDER BY starts")
+        for number, kind, title, starts in rows:
+            summary_text = f"{kind} - {title}".replace("\\", "\\\\").replace(",", "\\,").replace(";", "\\;")
+            summary_text = " ".join(summary_text.splitlines())
+            date = datetime.fromisoformat(starts).strftime("%Y%m%dT%H%M%S")
+            lines.extend(["BEGIN:VEVENT", f"UID:atlas-{number}-{date}@localhost",
+                          "DTSTAMP:" + stamp, "DTSTART:" + date, "SUMMARY:" + summary_text])
+            if kind == "rappel":
+                lines.extend(["BEGIN:VALARM", "TRIGGER:PT0S", "ACTION:DISPLAY",
+                              "DESCRIPTION:" + summary_text, "END:VALARM"])
+            lines.append("END:VEVENT")
+    lines.append("END:VCALENDAR")
+    data = "".join(part + "\r\n" for line in lines for part in _fold(line)).encode()
+    file = get_config_path().parent / f"atlas-{uuid.uuid4().hex}.ics"
+    with file.open("xb") as stream:
+        stream.write(data)
+    if file.read_bytes() != data:
+        return "Export non vérifié."
+    return "Fichier iCalendar vérifié dans le dossier de configuration ATLAS."

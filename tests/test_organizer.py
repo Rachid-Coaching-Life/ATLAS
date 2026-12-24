@@ -107,3 +107,17 @@ def test_mail_protocol(ask, monkeypatch):
     assert not moved
     assert "quitté" in ask("je confirme 1123")
     assert moved == [(b"88", "Trash")]
+
+
+def test_calendar_export(ask, tmp_path):
+    ask("ajoute un rappel " + "é" * 70 + ", ici le DATE à 17:00")
+    ask("exporte mon agenda")
+    assert not list(tmp_path.glob("*.ics"))
+    assert "vérifié" in ask("je confirme l'export")
+    file, = tmp_path.glob("*.ics")
+    data = file.read_bytes()
+    assert b"BEGIN:VALARM" in data
+    assert b"\\, ici" in data.replace(b"\r\n ", b"")
+    assert max(map(len, data.split(b"\r\n"))) <= 75
+    assert data.decode().endswith("END:VCALENDAR\r\n")
+    assert "bloquée" in ask("supprime tous mes rendez-vous")

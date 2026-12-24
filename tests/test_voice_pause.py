@@ -183,3 +183,12 @@ def test_resume_does_not_treat_fresh_audio_as_part_of_old_hot_window(voice):
     fresh_start = time.time()
     voice.apply_capture_pause_reset()
     assert not voice.state_manager.was_speech_during_hot_window(fresh_start, time.time())
+
+
+def test_pause_revokes_private_actions(voice):
+    voice._atlas_pending = object()
+    voice._atlas_messages = object()
+    voice.set_capture_paused('user', True)
+    voice.set_capture_paused('user', False)
+    voice.apply_capture_pause_reset()
+    assert voice._atlas_pending is voice._atlas_messages is None
