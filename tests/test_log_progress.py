@@ -26,7 +26,7 @@ def owned_clock(monkeypatch):
 def sample_background_clock():
     def sample():
         before = time.monotonic()
-        Event().wait(0.001)
+        Event().wait(max(0.001, 2 * time.get_clock_info("monotonic").resolution))
         return before, time.monotonic()
     with ThreadPoolExecutor(max_workers=1) as pool:
         return pool.submit(sample).result(timeout=5)

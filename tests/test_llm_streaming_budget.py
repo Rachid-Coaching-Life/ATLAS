@@ -103,7 +103,7 @@ def test_stream_within_budget_preserves_content_and_callback(transport, clock, b
 
     def background_clock():
         before = time.monotonic()
-        Event().wait(0.001)
+        Event().wait(max(0.001, 2 * time.get_clock_info("monotonic").resolution))
         return before, time.monotonic()
 
     def post(*args, **kwargs):
