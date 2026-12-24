@@ -187,6 +187,13 @@ def _qapplication():
     app = QApplication.instance()
     if app is None:
         app = QApplication([])
+    if sys.platform == "win32" and app.platformName() == "offscreen":
+        from PyQt6.QtGui import QFontDatabase
+        if not QFontDatabase.families():
+            # The offscreen plugin can start without any platform fonts.
+            fonts = Path(os.environ["SystemRoot"]) / "Fonts"
+            for filename in ("segoeui.ttf", "segoeuib.ttf", "seguisb.ttf"):
+                assert QFontDatabase.addApplicationFont(str(fonts / filename)) >= 0
     app.setQuitOnLastWindowClosed(False)
     yield app
 
