@@ -891,15 +891,22 @@ class VoiceListener(threading.Thread):
             utterance_start_time, utterance_end_time
         )
 
-        # A clean follow-up inside the active hot window is already addressed
-        # to ATLAS. Avoid a synchronous LLM judge on the listening thread.
-        # The echo guards above still run first; keep a final text echo check.
+        # Only fall back to the local echo gate when no judge is available.
         if (could_be_hot_window and not received_during_tts
+                and not (self._intent_judge is not None and self._intent_judge.available)
                 and not active_tts_overlapped
                 and not self.echo_detector.is_hot_window_echo(
                     text_lower,
                     (self.echo_detector._last_tts_text or "") if same_tts_context else "",
                 )):
+            # A partial replay of the beginning can contain a long
+            # hallucinated suffix. Without a judge do not execute that suffix.
+            previous = (self.echo_detector._last_tts_text or "").casefold().split()
+            heard = text_lower.split()
+            if (same_tts_context and len(heard) >= 4 and len(previous) >= 4
+                    and [w.strip(".,!?") for w in heard[:4]]
+                    == [w.strip(".,!?") for w in previous[:4]]):
+                return
             self.state_manager.cancel_hot_window_activation()
             self._transcript_buffer.mark_segment_processed(text_lower)
             self._clear_audio_buffers()
@@ -1631,7 +1638,8 @@ class VoiceListener(threading.Thread):
                 silence_override_sec=0.7,
             )
         elif (idle_and_drained and len(pending.split()) >= 3
-              and not pending.endswith("...")):
+              and not pending.endswith("...")
+              and pending.casefold().split()[-1] not in {"et", "ou", "puis", "and", "or"}):
             # Unpunctuated Whisper output is common in voice commands.
             # A slightly longer pause protects multipart utterances.
             timed_out = self.state_manager.check_collection_timeout(

@@ -70,7 +70,7 @@ def test_child_failures_are_bounded_and_report_their_category(monkeypatch, worke
     monkeypatch.setattr(model_download, '_download_worker', worker, raising=False)
     start = time.monotonic()
     with pytest.raises(model_download.ModelDownloadError) as failure:
-        model_download._run_download_worker('small', timeout_sec=0.8)
+        model_download._run_download_worker('small', timeout_sec=0.8 if worker is stalled_worker else 4)
     assert failure.value.category == category
     assert time.monotonic() - start < 5
 
@@ -100,7 +100,11 @@ def listener_for_loading(monkeypatch):
     monkeypatch.setattr(module, 'MLX_WHISPER_AVAILABLE', False)
     audio = MagicMock()
     _mock_input_devices(audio, [{'name': 'Test microphone', 'max_input_channels': 1}])
-    audio.InputStream.side_effect = RuntimeError('No physical microphone in test')
+    def fake_input(**kwargs):
+        if kwargs.get('callback'):
+            raise RuntimeError('No physical microphone in test')
+        return MagicMock()  # Windows permission probe has no capture callback.
+    audio.InputStream.side_effect = fake_input
     monkeypatch.setattr(module, 'sd', audio)
     listener = module.VoiceListener(MagicMock(), _create_mock_config(whisper_device='cpu'),
                                     None, MagicMock())

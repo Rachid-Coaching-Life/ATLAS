@@ -456,3 +456,5 @@ Les commandes vocales de lancement reconnues par _desktop_target passent directe
 Agenda et briefing locaux répondent au listener sans appel LLM ni écriture de la réponse dans le dialogue.
 
 En collecte vocale, un nouveau signal de réveil peut solliciter le juge d’intention existant pour distinguer mention et interpellation. Un fragment sans réveil reste local.
+
+During a follow-up window the available intent judge checks directedness after the echo gate. Local echo fallback applies when unavailable.

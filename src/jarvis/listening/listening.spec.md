@@ -658,3 +658,5 @@ La reprise après pause invalide les demandes privées en attente et les référ
 Les messages d’état de collecte et de transcription masquent les formulations reconnues de courrier, de confirmation et d’agenda. Le mot d’éveil de repli du listener est ATLAS. Les configurations explicites restent prioritaires.
 
 Un nouveau signal de réveil pendant la collecte repasse par la décision d’adresse. Une mention rejetée ne remplace ni la requête active ni sa langue. Un fragment sans nouveau signal complète la demande en cours.
+
+During hot follow-up, if the judge is unavailable, an exact four-word replay of the start of the current TTS output is rejected even with a noisy suffix. A trailing conjunction retains the full collection timeout. The activated follow-up window shows LISTENING.

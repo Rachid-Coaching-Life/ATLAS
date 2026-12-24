@@ -109,10 +109,14 @@ def test_only_successful_voice_reply_opens_follow_up(playback, monkeypatch, outc
     engine._run()
     deadline = time.monotonic() + .5
     if outcome == 'completed':
-        while not listener.state_manager.is_hot_window_active() and time.monotonic() < deadline:
+        while time.monotonic() < deadline:
+            if (listener.state_manager.is_hot_window_active()
+                    and activity.get_jarvis_state().state is activity.JarvisState.LISTENING):
+                break
             time.sleep(.001)
     assert listener.state_manager.is_hot_window_active() is (outcome == 'completed')
-    assert activity.get_jarvis_state().state is activity.JarvisState.IDLE
+    expected = activity.JarvisState.LISTENING if outcome == 'completed' else activity.JarvisState.IDLE
+    assert activity.get_jarvis_state().state is expected
 
 
 def test_rejected_acknowledgement_releases_presence_without_a_thinking_tune(playback):
