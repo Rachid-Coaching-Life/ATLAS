@@ -36,6 +36,15 @@ def _request(method: str, url: str, **kwargs):
     with requests.Session() as session:
         if _is_loopback(url):
             session.trust_env = False
+            # Winsock can parse numeric shorthand with AI_NUMERICHOST
+            # while the default HTTP resolver rejects the same string.
+            parts = urlsplit(url)
+            host = parts.hostname or ""
+            if parts.scheme == "http" and ":" not in host and host.rstrip(".") != "localhost":
+                numeric = socket.getaddrinfo(host, None, flags=socket.AI_NUMERICHOST)[0][4][0]
+                if numeric != host and ipaddress.ip_address(numeric).is_loopback:
+                    user, sep, authority = parts.netloc.rpartition("@")
+                    url = parts._replace(netloc=user + sep + numeric + authority[len(host):]).geturl()
             # Explicit certificate trust remains available for local HTTPS.
             if "verify" not in kwargs:
                 bundle = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
