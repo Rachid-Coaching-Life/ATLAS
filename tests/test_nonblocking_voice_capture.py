@@ -17,6 +17,7 @@ pytestmark = pytest.mark.unit
 @pytest.fixture
 def synthetic_listener(monkeypatch, silent_thinking_tunes):
     cfg = replace(load_settings(), voice_debug=False, vad_enabled=False,
+                  wake_word="jarvis", wake_aliases=["jairus", "jarvas"],
                   whisper_backend='faster-whisper', whisper_device='cpu')
     monkeypatch.setattr(capture, 'create_intent_judge', lambda _cfg: None)
     monkeypatch.setattr(capture, 'FASTER_WHISPER_AVAILABLE', True)
@@ -284,7 +285,7 @@ def test_failed_frame_processing_stops_listener_and_reports_recovery(synthetic_l
     obj._on_audio(np.ones((obj._frame_samples, 1), dtype=np.float32), obj._frame_samples, None, None)
     obj._run_audio_worker(obj.cfg.vad_frame_ms)
     assert obj._should_stop
-    assert 'Restart Jarvis to resume listening' in capsys.readouterr().out
+    assert 'Restart ATLAS to resume listening' in capsys.readouterr().out
 
 
 def test_pause_after_dequeue_rejects_audio_captured_before_pause(synthetic_listener):

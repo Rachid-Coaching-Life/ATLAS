@@ -66,7 +66,7 @@ def test_startup_presentation_is_spoken_once_after_voice_ready():
     VoiceListener._announce_voice_ready(listener)
     assert calls == [
         ("pause", True),
-        "Bonjour, je suis ATLAS. Je suis prêt à exécuter vos tâches.",
+        "Je suis ATLAS, à votre service.",
         ("pause", False),
     ]
     listener.tts.enabled = False

@@ -58,6 +58,10 @@ def _requested_judge_provider() -> str:
 
 FALLBACK_REPLY_PHRASES = (
     "i had trouble understanding that request",
+    "je n'ai pas réussi à traiter votre demande",
+)
+
+_LEGACY_FALLBACK_PHRASES = (
     "i had trouble processing that",
     "sorry, i had trouble",
 )
@@ -69,7 +73,7 @@ def is_fallback_reply(response: Optional[str]) -> bool:
     if not response:
         return False
     lowered = response.lower()
-    return any(phrase in lowered for phrase in FALLBACK_REPLY_PHRASES)
+    return any(phrase in lowered for phrase in FALLBACK_REPLY_PHRASES + _LEGACY_FALLBACK_PHRASES)
 
 
 def assert_not_fallback_reply(response: Optional[str], context: str = "") -> None:

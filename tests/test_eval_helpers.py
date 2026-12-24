@@ -39,6 +39,7 @@ class TestIsFallbackReply:
         [
             "I had trouble understanding that request. Could you try rephrasing it?",
             "I had trouble understanding that request.",
+            "Je n'ai pas réussi à traiter votre demande. Pouvez-vous réessayer ?",
             "Sorry, I had trouble processing that. Could you try again?",
             "sorry, i had trouble performing the web search.",
             # Case-insensitive match.

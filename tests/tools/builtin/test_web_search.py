@@ -1209,6 +1209,7 @@ class TestLanguagePlumbingEndToEnd:
         listener._capture_pause_reasons = frozenset()
         listener._capture_pause_reset_pending = False
         listener._should_stop = False
+        listener.state_manager = Mock(_last_voice_time=0.0)
         listener._clear_audio_buffers = Mock()
         listener._stop_thinking_tune = Mock()
 

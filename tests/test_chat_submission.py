@@ -846,10 +846,10 @@ def test_chat_activity_log_records_accepted_exchange(monkeypatch, capsys, use_ip
         assert "alice@example.org" not in activity
         assert "bob@example.org" not in activity
         if outcome == "reply":
-            assert activity.count("🤖 Jarvis") == 1
+            assert activity.count("🤖 ATLAS") == 1
             assert "\n".join("  " + line for line in scrub_secrets(reply).splitlines()) in activity
         else:
-            assert "🤖 Jarvis" not in activity
+            assert "🤖 ATLAS" not in activity
             assert "weather looks pleasant" not in activity
     finally:
         _reset_daemon_globals()
