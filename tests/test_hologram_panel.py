@@ -178,7 +178,15 @@ def test_hologram_panel_paints_gradient_with_qt_float_geometry(qapp):
         # transparent; the central glass has a nonzero but partial alpha.
         assert canvas.pixelColor(2, 2).alpha() == 0
         assert canvas.pixelColor(315, 2).alpha() == 0
-        assert 0 < canvas.pixelColor(80, 50).alpha() < 245
+        # Segoe UI places an opaque child label glyph at (80, 50).
+        # Check the panel material at the same coordinate independently of
+        # the children, after exercising the entire widget above.
+        from PyQt6.QtWidgets import QWidget
+        glass = QImage(panel.size(), QImage.Format.Format_ARGB32_Premultiplied)
+        glass.fill(0)
+        panel.render(glass, flags=QWidget.RenderFlag.DrawWindowBackground)
+        assert 0 < glass.pixelColor(80, 50).alpha() < 245
+        assert canvas.pixelColor(80, 50).alpha() >= glass.pixelColor(80, 50).alpha()
         assert panel.input_region().contains(panel.rect().center())
         assert not panel.input_region().contains(panel.rect().topLeft())
 
