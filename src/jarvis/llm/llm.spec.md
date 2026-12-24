@@ -183,4 +183,4 @@ Direct-request diagnostics identify timeout duration or the exception class with
 
 Backends fail soft for transient issues so the reply engine can degrade gracefully: timeouts and HTTP errors return `None` (or `[]` for `list_models`); HTTP 400 with `tools` set raises `ToolsNotSupportedError`; any other unexpected error is logged via `debug_log("...", "llm")` and returns `None`. The one exception is `requests.ConnectionError` (server unreachable), which `chat()` re-raises so callers like the intent judge can apply their own back-off — voice, for example, wants a 30s cooldown after a connection-refused error so it stops hammering an unresponsive Ollama between wake words.
 
-Local HTTP requests normalise numeric IPv4 loopback aliases before transport on Windows. HTTPS retains the original certificate hostname. No DNS resolution is used for classification.
+Local HTTP requests resolve numeric IPv4 loopback aliases only when choosing the Windows connection pool, retaining the configured request URL. HTTPS retains the original certificate hostname. No DNS resolution is used for classification.

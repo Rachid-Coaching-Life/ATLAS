@@ -41,6 +41,13 @@ def test_transport_policy_and_lifetime(monkeypatch, url, local, method):
     class Session:
         trust_env = True
 
+        def mount(self, prefix, adapter):
+            assert prefix == 'http://'
+            assert adapter.alias == http.urlsplit(url).hostname
+            assert adapter.numeric == str(ipaddress.ip_address(numeric_resolution(
+                adapter.alias, None, flags=socket.AI_NUMERICHOST)[0][4][0]))
+            assert ipaddress.ip_address(adapter.numeric).is_loopback
+
         def __enter__(self):
             events.append('session open')
             return self

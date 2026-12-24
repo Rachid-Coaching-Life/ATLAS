@@ -31,20 +31,36 @@ def _is_loopback(url: str) -> bool:
     return address.is_loopback
 
 
+class _LoopbackAdapter(requests.adapters.HTTPAdapter):
+    """Use Winsock's numeric result only for the matching HTTP pool."""
+
+    def __init__(self, alias, numeric):
+        self.alias, self.numeric = alias, numeric
+        super().__init__()
+
+    def get_connection_with_tls_context(self, request, verify, proxies=None, cert=None):
+        parts = urlsplit(request.url)
+        if parts.scheme == "http" and parts.hostname == self.alias:
+            # A redirect can select another host. Never reuse the first
+            # address for that host, or rewrite the caller's prepared URL.
+            request = request.copy()
+            port = f":{parts.port}" if parts.port is not None else ""
+            request.url = parts._replace(netloc=self.numeric + port).geturl()
+        return super().get_connection_with_tls_context(request, verify, proxies, cert)
+
+
 @contextmanager
 def _request(method: str, url: str, **kwargs):
     with requests.Session() as session:
         if _is_loopback(url):
             session.trust_env = False
-            # Winsock can parse numeric shorthand with AI_NUMERICHOST
-            # while the default HTTP resolver rejects the same string.
             parts = urlsplit(url)
             host = parts.hostname or ""
-            if parts.scheme == "http" and ":" not in host and host.rstrip(".") != "localhost":
+            if (os.name == "nt" and parts.scheme == "http" and ":" not in host
+                    and host.rstrip(".") != "localhost"):
                 numeric = socket.getaddrinfo(host, None, flags=socket.AI_NUMERICHOST)[0][4][0]
                 if numeric != host and ipaddress.ip_address(numeric).is_loopback:
-                    user, sep, authority = parts.netloc.rpartition("@")
-                    url = parts._replace(netloc=user + sep + numeric + authority[len(host):]).geturl()
+                    session.mount("http://", _LoopbackAdapter(host, numeric))
             # Explicit certificate trust remains available for local HTTPS.
             if "verify" not in kwargs:
                 bundle = os.environ.get("REQUESTS_CA_BUNDLE") or os.environ.get("CURL_CA_BUNDLE")
