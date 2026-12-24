@@ -64,6 +64,11 @@ def respond(owner, text, manager):
         return confirm(owner, phrase, pending)
     if key.startswith("je confirme"):
         return "Aucune action en attente."
+    if key in ("explique-moi cette erreur", "explique moi cette erreur",
+               "analyse ce qui est affiché", "aide-moi à comprendre cette fenêtre",
+               "aide moi à comprendre cette fenêtre"):
+        from ..tools.builtin.screenshot import explain_window
+        return explain_window()
     brief = key in ("mon briefing", "fais-moi un briefing", "mon brief", "ma journée")
     consult = key in ("mon agenda", "mes rendez-vous", "consulte mon agenda")
     create = re.fullmatch(r"(?:ajoute|crée) (?:un |une )?(rendez-vous|rappel|priorité|échéance|projet) "

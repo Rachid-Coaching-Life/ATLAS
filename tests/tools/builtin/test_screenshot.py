@@ -94,5 +94,6 @@ class TestScreenshotTool:
             mock_exists.return_value = True
             result = self.tool.run({}, self.context)
         assert isinstance(result, ToolExecutionResult)
-        assert result.success is True
+        assert result.success is False
+        assert result.error_message
         assert result.reply_text == ''

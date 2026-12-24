@@ -648,3 +648,5 @@ remains valid when that same utterance starts playback before recognition ends.
 
 ## Agenda vocal local
 Après engagement, les demandes exactes passent avant la conversation. Le briefing lit au plus cinq entrées du jour et compte les tâches actives. L’agenda couvre trente jours. Déplacement et suppression logique demandent une confirmation exacte liée à la ligne initiale, valable au prochain tour pendant 40 secondes. Le réveil ne vérifie pas l’identité.
+
+Les trois demandes explicites d’aide à l’écran déclenchent une OCR locale du rectangle actif. Seuls des conseils prédéfinis sont prononcés. Aucun contenu capturé ne rejoint le modèle. Une capture vide est un échec.
