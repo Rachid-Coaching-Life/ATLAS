@@ -10,6 +10,8 @@ html2text>=2020.1.16
 playwright>=1.40.0
 numpy<2.0.0
 faster-whisper==1.2.1
+# Native HTTP and Xet progress integration uses the Hub 0.x interface.
+huggingface-hub>=0.34,<1
 av>=11,<13
 setuptools<81
 sounddevice==0.4.7
@@ -25,6 +27,8 @@ tzdata==2026.1; sys_platform == "win32"
 miniupnpc==2.2.8
 pytest==8.3.2
 pytest-repeat==0.9.3
+# Local TLS certificates for the search integration suite.
+cryptography>=42
 mcp==1.13.1
 # MCP's Pydantic typing helper requires the 2.11-2.13 API.
 pydantic>=2.11,<2.14
