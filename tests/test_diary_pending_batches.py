@@ -92,7 +92,7 @@ def test_exhausted_overall_deadline_does_not_commit_a_partial_diary(monkeypatch,
 
     def sample_background_clock():
         before = time.monotonic()
-        Event().wait(0.001)
+        Event().wait(max(0.001, 2 * time.get_clock_info("monotonic").resolution))
         return before, time.monotonic()
 
     timeout = 8.

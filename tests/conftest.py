@@ -219,7 +219,18 @@ def no_network(monkeypatch):
 
     attempts = []
 
+    connect = socket.socket.connect
+    pair_code = getattr(socket.socketpair, "__code__", None)
+
     def blocked(sock, address):
+        # Windows asyncio creates its wakeup pipe with the stdlib socketpair.
+        # Only permit its own client to reach its freshly bound listener.
+        caller = sys._getframe(1)
+        if sys.platform == "win32" and caller.f_code is pair_code:
+            local = caller.f_locals
+            if (sock is local.get("csock") and address[0] in ("127.0.0.1", "::1")
+                    and address == local["lsock"].getsockname()[:2]):
+                return connect(sock, address)
         attempts.append(address)
         raise AssertionError("Offline test attempted a network connection")
 

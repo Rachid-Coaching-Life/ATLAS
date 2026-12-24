@@ -60,7 +60,7 @@ def test_no_output_budget_does_not_materialise_stored_notes(tmp_path, budget):
     'x'*4095+'🦉after a chunk boundary',
     ' '*100000+'Useful text.'+' '*100000,
     ' \n\t'*40000,
-])
+], ids=["trim", "unicode", "lines", "chunk", "large-padding", "all-whitespace"])
 @pytest.mark.parametrize('budget', [1, 5, 32])
 def test_profile_keeps_its_existing_text_and_whitespace_contract(tmp_path, text, budget):
     with closing(GraphMemoryStore(str(tmp_path/'graph.db'))) as store:

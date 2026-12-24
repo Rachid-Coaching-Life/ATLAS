@@ -193,7 +193,7 @@ def test_review_uses_only_the_remaining_extraction_budget(mock_config, clock, el
 
     def background_clock():
         before = time.monotonic()
-        Event().wait(0.001)
+        Event().wait(max(0.001, 2 * time.get_clock_info("monotonic").resolution))
         return before, time.monotonic()
 
     def backend(**kwargs):

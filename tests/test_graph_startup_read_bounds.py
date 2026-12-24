@@ -16,7 +16,7 @@ pytestmark = pytest.mark.unit
     ('\u2003\t\n ' * 3000 + '保管', True),
     (' \x00 ', True),
     (None, False),
-])
+], ids=["spaces", "suffix", "null-byte", "none"])
 def test_root_inspection_handles_unicode_and_nulls_without_mutation(tmp_path, encoding, text, expected):
     path = tmp_path / 'graph.db'
     with sqlite3.connect(path) as connection:
