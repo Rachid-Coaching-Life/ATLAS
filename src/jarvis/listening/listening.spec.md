@@ -645,3 +645,6 @@ A control captured before that request cannot cancel it after delayed recognitio
 The matching preparation request handle owns interruption, preserving queued
 replacements when synthesis finishes during control recognition. The control
 remains valid when that same utterance starts playback before recognition ends.
+
+## Agenda vocal local
+Après engagement, les demandes exactes passent avant la conversation. Le briefing lit au plus cinq entrées du jour et compte les tâches actives. L’agenda couvre trente jours. Déplacement et suppression logique demandent une confirmation exacte liée à la ligne initiale, valable au prochain tour pendant 40 secondes. Le réveil ne vérifie pas l’identité.

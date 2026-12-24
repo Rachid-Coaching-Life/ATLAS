@@ -452,3 +452,5 @@ This graph is the reference for LLM-latency optimisation. Treat it as authoritat
 - **Output**: cleaned text for the clipboard/history path. Errors, empty answers and explicit generation-limit or unfinished completion metadata preserve the full original transcription through the caller's fallback.
 
 Les commandes vocales de lancement reconnues par _desktop_target passent directement au gestionnaire de tâches sans inférence.
+
+Agenda et briefing locaux répondent au listener sans appel LLM ni écriture de la réponse dans le dialogue.

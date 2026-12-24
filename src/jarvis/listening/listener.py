@@ -1293,7 +1293,14 @@ class VoiceListener(threading.Thread):
                 if direct_prompt is None:
                     # A new unrelated request invalidates an old PDF choice.
                     self._pending_pdf_clarification = None
-                if clock_reply is not None:
+                from .organizer import private_reply
+                if not self._transcription_is_current(generation):
+                    return
+                private = private_reply(self, query, task_service)
+                if private is not None:
+                    self._pending_pdf_clarification = None
+                    reply = private
+                elif clock_reply is not None:
                     reply = clock_reply
                     print(f"  ⏱️ voice_route=local_clock", flush=True)
                 elif date_reply is not None:
