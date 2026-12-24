@@ -59,6 +59,10 @@ def test_pending_reply_language_tracks_accepted_request(mock_config, monkeypatch
     monkeypatch.setattr(engine, "run_reply_engine", reply)
     clock["now"] += 100
     obj._check_query_timeout()
+    # Wait until asynchronous dispatch has released the worker slot before
+    # checking the locale and letting pytest restore the real reply engine.
+    assert obj._dispatch_slot.acquire(timeout=5)
+    obj._dispatch_slot.release()
     assert observed == [(expected.text, expected.language)]
 
 

@@ -454,3 +454,5 @@ This graph is the reference for LLM-latency optimisation. Treat it as authoritat
 Les commandes vocales de lancement reconnues par _desktop_target passent directement au gestionnaire de tâches sans inférence.
 
 Agenda et briefing locaux répondent au listener sans appel LLM ni écriture de la réponse dans le dialogue.
+
+En collecte vocale, un nouveau signal de réveil peut solliciter le juge d’intention existant pour distinguer mention et interpellation. Un fragment sans réveil reste local.

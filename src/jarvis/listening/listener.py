@@ -862,7 +862,10 @@ class VoiceListener(threading.Thread):
         # utterance is already directed to ATLAS. Do not require a second
         # wake word or wait for an LLM intent decision. The echo and stop
         # guards above remain authoritative for speech during playback.
+        # A fresh wake signal may be a new address or a third-party
+        # mention. Let the existing decision path distinguish them.
         if (self.state_manager.is_collecting()
+                and self._wake_timestamp is None
                 and not received_during_tts
                 and not active_tts_overlapped):
             self._transcript_buffer.mark_segment_processed(text_lower)
@@ -2696,7 +2699,7 @@ class VoiceListener(threading.Thread):
         try:
             print("  🔊 ATLAS : annonce de disponibilité...", flush=True)
             self.tts.speak(
-                "Bonjour, je suis ATLAS. Je suis prêt à exécuter vos tâches.",
+                "Je suis ATLAS, à votre service.",
                 terminal_callback=_ready,
             )
         except Exception as exc:
