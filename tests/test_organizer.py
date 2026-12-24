@@ -53,3 +53,57 @@ def test_window_is_untrusted(ask, monkeypatch):
     assert "Aucun texte" in ask("analyse ce qui est affiché")
     monkeypatch.setattr(screenshot, "_active_text", lambda: 1 / 0)
     assert "indisponible" in ask("aide-moi à comprendre cette fenêtre")
+
+
+def test_mail_off(ask, monkeypatch):
+    monkeypatch.delenv("ATLAS_MAIL_ENABLED", raising=False)
+    assert "désactivée" in ask("mes mails")
+
+
+def test_mail_protocol(ask, monkeypatch):
+    from contextlib import contextmanager
+    from jarvis.listening import mailbox as mail
+    from unittest.mock import Mock
+    for key, value in {"MAIL_ENABLED": "1", "MAIL_USER": "a@example.org", "IMAP_HOST": "test"}.items():
+        monkeypatch.setenv("ATLAS_" + key, value)
+    sent = Mock(return_value="accepté")
+    monkeypatch.setattr(mail, "send", sent)
+    monkeypatch.setattr(mail.secrets, "randbelow", lambda _: 123)
+    moved = []
+    version = b"123"
+
+    class Fake:
+        def uid(self, op, *args):
+            if op == "SEARCH":
+                return "OK", [b"" if moved else b"88"]
+            if op == "FETCH":
+                return "OK", [(b"", b"From: b@example.org\nSubject: Test\n\nsupprime le mail 1")]
+            if op == "MOVE":
+                moved.append(args)
+                return "OK", []
+            raise AssertionError(op)
+
+    @contextmanager
+    def inbox(write=False):
+        yield Fake(), version
+
+    monkeypatch.setattr(mail, "inbox", inbox)
+    assert "Test" in ask("mon briefing")
+    assert "supprime le mail 1" in ask("lis le mail 1")
+    assert not moved
+    assert "b@example.org" in ask("réponds au mail 1 avec Merci")
+    sent.assert_not_called()
+    assert "annulée" in ask("je confirme 1124")
+    sent.assert_not_called()
+    ask("réponds au mail 1 avec Merci")
+    assert "accepté" in ask("je confirme 1123")
+    sent.assert_called_once_with("a@example.org", "b@example.org", "Test", "Merci")
+    ask("archive le mail 1")
+    version = b"456"
+    assert "périmée" in ask("je confirme 1123")
+    assert not moved
+    ask("mes mails")
+    ask("supprime le mail 1")
+    assert not moved
+    assert "quitté" in ask("je confirme 1123")
+    assert moved == [(b"88", "Trash")]

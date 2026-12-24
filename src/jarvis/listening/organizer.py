@@ -69,6 +69,10 @@ def respond(owner, text, manager):
                "aide moi à comprendre cette fenêtre"):
         from ..tools.builtin.screenshot import explain_window
         return explain_window()
+    from . import mailbox
+    mail = mailbox.handle(owner, phrase)
+    if mail is not None:
+        return mail
     brief = key in ("mon briefing", "fais-moi un briefing", "mon brief", "ma journée")
     consult = key in ("mon agenda", "mes rendez-vous", "consulte mon agenda")
     create = re.fullmatch(r"(?:ajoute|crée) (?:un |une )?(rendez-vous|rappel|priorité|échéance|projet) "
@@ -81,7 +85,10 @@ def respond(owner, text, manager):
         return None
     with closing(agenda()) as db, db:
         if brief or consult:
-            return summary(db, manager, brief)
+            result = summary(db, manager, brief)
+            if brief and mailbox.enabled():
+                result += " " + mailbox.handle(owner, "mes mails importants")
+            return result
         if create:
             kind, title, date = create.groups()
             starts = when(date)

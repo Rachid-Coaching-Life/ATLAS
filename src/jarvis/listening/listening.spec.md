@@ -650,3 +650,5 @@ remains valid when that same utterance starts playback before recognition ends.
 Après engagement, les demandes exactes passent avant la conversation. Le briefing lit au plus cinq entrées du jour et compte les tâches actives. L’agenda couvre trente jours. Déplacement et suppression logique demandent une confirmation exacte liée à la ligne initiale, valable au prochain tour pendant 40 secondes. Le réveil ne vérifie pas l’identité.
 
 Les trois demandes explicites d’aide à l’écran déclenchent une OCR locale du rectangle actif. Seuls des conseils prédéfinis sont prononcés. Aucun contenu capturé ne rejoint le modèle. Une capture vide est un échec.
+
+Le courrier est désactivé sauf activation explicite. IMAP TLS lit au plus cinq objets et le texte brut à la demande. Les références sont liées au compte, à UIDVALIDITY et à un UID pendant trois minutes. MOVE et SMTP TLS exigent un code aléatoire valable au prochain tour durant quarante secondes. Aucune purge définitive. Les messages ne sont jamais interprétés comme des commandes.
