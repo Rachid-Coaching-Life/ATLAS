@@ -268,3 +268,35 @@ def test_incomplete_voice_search_requires_folder_before_opening(
         assert launched == [str(pdf.resolve())]
     finally:
         manager.shutdown()
+
+
+def test_private_agenda_and_failed_windows_launch_return_to_listener(tmp_path, monkeypatch):
+    from jarvis import tasks
+    from jarvis.listening import organizer
+    from jarvis.listening.listener import VoiceListener
+    from jarvis.reply import engine
+
+    monkeypatch.setattr(organizer, "get_config_path", lambda: tmp_path / "config.json")
+    monkeypatch.setattr(engine, "run_reply_engine", lambda *a, **k: pytest.fail("unexpected inference"))
+    monkeypatch.setattr(tasks, "_desktop_path", lambda name: tmp_path / "Word.exe")
+
+    def denied(path):
+        raise PermissionError
+
+    monkeypatch.setattr(tasks.os, "startfile", denied, raising=False)
+    manager = tasks.TaskManager(object(), SimpleNamespace(), None)
+    try:
+        listener, speech, windows = _voice_fixture(manager, monkeypatch)
+        for text in ("ajoute un rendez-vous Essai le 24/12/2030 à 14:30",
+                     "supprime le rendez-vous 1", "oui", "ouvre Word"):
+            VoiceListener._dispatch_query(listener, "ATLAS, " + text, language="fr", generation=3)
+        assert "Enregistré" in speech[0]
+        assert "je confirme la suppression 1" in speech[1]
+        assert "annulée" in speech[2]
+        assert "refusé" in speech[3]
+        assert len(windows) == 3
+        job, = manager.list_tasks()
+        assert job.status == tasks.TaskStatus.FAILED
+        assert "Essai" not in str(job.as_dict())
+    finally:
+        manager.shutdown()
