@@ -8,6 +8,7 @@ from datetime import datetime
 from dataclasses import dataclass
 
 from ..debug import debug_log
+from .organizer import display_text
 
 
 class ListeningState(Enum):
@@ -95,7 +96,7 @@ class StateManager:
             self._collect_start_time = self._last_voice_time
 
         start_time_str = datetime.fromtimestamp(self._collect_start_time).strftime('%H:%M:%S.%f')[:-3]
-        debug_log(f"collection started at {start_time_str} (language: {language}): '{initial_text}'", "state")
+        debug_log(f"collection started at {start_time_str} (language: {language}): '{display_text(initial_text)}'", "state")
 
         # Set face state to LISTENING
         try:
@@ -125,7 +126,7 @@ class StateManager:
             )
             self._last_voice_time = time.time()
 
-        debug_log(f"added to collection: '{text}' -> '{self._pending_query.text}'", "state")
+        debug_log(f"added to collection: '{display_text(text)}' -> '{display_text(self._pending_query.text)}'", "state")
 
     def get_pending_query(self) -> str:
         """Get the current pending query text."""
@@ -151,9 +152,9 @@ class StateManager:
             duration = end_time - collect_start_time
             start_time_str = datetime.fromtimestamp(collect_start_time).strftime('%H:%M:%S.%f')[:-3]
             end_time_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S.%f')[:-3]
-            debug_log(f"collection cleared: '{query.text}' (language: {query.language}, started: {start_time_str}, ended: {end_time_str}, duration: {duration:.2f}s)", "state")
+            debug_log(f"collection cleared: '{display_text(query.text)}' (language: {query.language}, started: {start_time_str}, ended: {end_time_str}, duration: {duration:.2f}s)", "state")
         else:
-            debug_log(f"collection cleared: '{query.text}'", "state")
+            debug_log(f"collection cleared: '{display_text(query.text)}'", "state")
 
         # Note: Don't set face state here - it will be set to THINKING or ASLEEP by caller
 
@@ -183,7 +184,7 @@ class StateManager:
             start_time_str = datetime.fromtimestamp(self._collect_start_time).strftime('%H:%M:%S.%f')[:-3]
             end_time_str = datetime.fromtimestamp(end_time).strftime('%H:%M:%S.%f')[:-3]
 
-            debug_log(f"collection timeout ({timeout_type}): '{self._pending_query.text}' (started: {start_time_str}, ended: {end_time_str}, duration: {duration:.2f}s)", "state")
+            debug_log(f"collection timeout ({timeout_type}): '{display_text(self._pending_query.text)}' (started: {start_time_str}, ended: {end_time_str}, duration: {duration:.2f}s)", "state")
             return True
 
         return False

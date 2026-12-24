@@ -8,8 +8,16 @@ import time
 from ..config import get_config_path
 
 
+def display_text(text):
+    """Mask sensitive turns in voice status messages."""
+    if re.search(r"\b(?:courriels?|e?mails?|confirme|agenda|rendez[- ]vous|rappels?|échéance|priorité|projet)\b",
+                 text, re.I):
+        return "[demande privée]"
+    return text
+
+
 def clean(text):
-    return re.sub(r"^atlas[ ,]+", "", text.strip(), flags=re.I).rstrip(".!").strip()
+    return re.sub(r"^atlas[ ,]+", "", text.strip(), flags=re.I).removesuffix(".").removesuffix("!").strip()
 
 
 def agenda():

@@ -35,6 +35,7 @@ from .intent_judge import (
     warm_up_chat_model,
 )
 from ..debug import debug_log
+from .organizer import display_text
 from ..llm import get_embedding_backend
 from ..utils.location import is_location_available
 
@@ -683,7 +684,7 @@ class VoiceListener(threading.Thread):
 
         start_time_str = datetime.fromtimestamp(utterance_start_time).strftime('%H:%M:%S.%f')[:-3] if utterance_start_time > 0 else "N/A"
         end_time_str = datetime.fromtimestamp(utterance_end_time).strftime('%H:%M:%S.%f')[:-3] if utterance_end_time > 0 else "N/A"
-        debug_log(f"heard: '{text}' (utterance from {start_time_str} to {end_time_str})", "voice")
+        debug_log(f"heard: '{display_text(text)}' (utterance from {start_time_str} to {end_time_str})", "voice")
 
         # A queued transcript keeps the TTS context from audio capture.
         received_during_tts = captured_during_tts
@@ -747,7 +748,7 @@ class VoiceListener(threading.Thread):
                             accepted_text = salvaged
                             text_lower = accepted_text.lower()
                         else:
-                            debug_log(f"🔇 Early echo rejection: \"{text_lower}\"", "voice")
+                            debug_log(f"🔇 Early echo rejection: \"{display_text(text_lower)}\"", "voice")
                             print(f"  🔇 Heard (echo): \"{text_lower[:50]}{'...' if len(text_lower) > 50 else ''}\"", flush=True)
                             return
 
@@ -757,7 +758,7 @@ class VoiceListener(threading.Thread):
                 debug_log("early beep: hot window active", "voice")
             else:
                 # Not in hot window — check for wake word
-                wake_word = getattr(self.cfg, "wake_word", "jarvis")
+                wake_word = getattr(self.cfg, "wake_word", "atlas")
                 aliases = list(set(getattr(self.cfg, "wake_aliases", [])) | {wake_word})
                 fuzzy_ratio = float(getattr(self.cfg, "wake_fuzzy_ratio", 0.78))
                 if is_wake_word_detected(text_lower, wake_word, aliases, fuzzy_ratio):
@@ -780,7 +781,7 @@ class VoiceListener(threading.Thread):
                     debug_log("ignored stop command contained in literal TTS echo", "echo")
                     print(f'  🔇 Heard (echo): "{text_lower[:50]}"', flush=True)
                     return
-                debug_log(f"stop command detected during TTS: {text_lower} (energy: {utterance_energy:.4f})", "voice")
+                debug_log(f"stop command detected during TTS: {display_text(text_lower)} (energy: {utterance_energy:.4f})", "voice")
                 if active_tts_overlapped:
                     self.tts.interrupt()
                 else:
@@ -934,7 +935,7 @@ class VoiceListener(threading.Thread):
             and not self.state_manager.is_collecting()
             and is_standalone_wake_word(
                 accepted_text,
-                getattr(self.cfg, "wake_word", "jarvis"),
+                getattr(self.cfg, "wake_word", "atlas"),
                 getattr(self.cfg, "wake_aliases", []),
             )
         ):
@@ -956,7 +957,7 @@ class VoiceListener(threading.Thread):
             and not self.state_manager.is_collecting()
             and is_explicit_wake_address(
                 accepted_text,
-                getattr(self.cfg, "wake_word", "jarvis"),
+                getattr(self.cfg, "wake_word", "atlas"),
                 getattr(self.cfg, "wake_aliases", []),
             )
         ):
@@ -964,13 +965,13 @@ class VoiceListener(threading.Thread):
             self.state_manager.start_collection(accepted_text, language=language)
             self._start_thinking_tune()
             debug_log("direct address: accepted without LLM intent judge", "voice")
-            print(f"\n✨ Working on it: {self.state_manager.get_pending_query()}", flush=True)
+            print(f"\n✨ Working on it: {display_text(self.state_manager.get_pending_query())}", flush=True)
             return
 
         if not has_engagement_signal:
             debug_log(
                 f"skipping intent judge — no wake word, no hot window, no TTS "
-                f"(ambient: \"{text_lower[:40]}{'...' if len(text_lower) > 40 else ''}\")",
+                f"(ambient: \"{display_text(text_lower)[:40]}{'...' if len(text_lower) > 40 else ''}\")",
                 "voice",
             )
 
@@ -1005,7 +1006,7 @@ class VoiceListener(threading.Thread):
                 # Log intent judge decision for user visibility
                 mode_str = "hot window" if could_be_hot_window else "wake word"
                 if intent_judgment.directed:
-                    print(f"  🧠 Intent ({mode_str}): directed → \"{accepted_text}\"", flush=True)
+                    print(f"  🧠 Intent ({mode_str}): directed → \"{display_text(accepted_text)}\"", flush=True)
                 else:
                     print(f"  🧠 Intent ({mode_str}): not directed ({intent_judgment.reasoning})", flush=True)
             else:
@@ -1019,14 +1020,14 @@ class VoiceListener(threading.Thread):
                     is_pure_echo = self.echo_detector.is_hot_window_echo(text_lower, last_tts_text_fb)
                     if not is_pure_echo:
                         print(f"  🧠 Intent fallback: accepting hot window speech", flush=True)
-                        debug_log(f"✅ Hot window fallback (judge unavailable): \"{text_lower}\"", "voice")
+                        debug_log(f"✅ Hot window fallback (judge unavailable): \"{display_text(text_lower)}\"", "voice")
                         self.state_manager.cancel_hot_window_activation()
                         self._transcript_buffer.mark_segment_processed(text_lower)
                         self._clear_audio_buffers()
                         self.state_manager.start_collection(accepted_text, language=language)
                         self._start_thinking_tune()
                         try:
-                            print(f"\n✨ Working on it: {self.state_manager.get_pending_query()}")
+                            print(f"\n✨ Working on it: {display_text(self.state_manager.get_pending_query())}")
                         except Exception:
                             pass
                         return
@@ -1045,7 +1046,7 @@ class VoiceListener(threading.Thread):
                             debug_log("🔇 Directed echo rejected", "voice")
                             self._stop_thinking_tune()
                             return
-                    wake_word = getattr(self.cfg, "wake_word", "jarvis")
+                    wake_word = getattr(self.cfg, "wake_word", "atlas")
                     aliases = list(set(getattr(self.cfg, "wake_aliases", [])) | {wake_word})
                     has_wake_word = self._wake_timestamp is not None or is_wake_word_detected(text_lower, wake_word, aliases)
                     if could_be_hot_window or has_wake_word:
@@ -1055,7 +1056,7 @@ class VoiceListener(threading.Thread):
                         self._clear_audio_buffers()
                         self.state_manager.start_collection(accepted_text, language=language)
                         self._start_thinking_tune()
-                        print(f"\n✨ Working on it: {self.state_manager.get_pending_query()}")
+                        print(f"\n✨ Working on it: {display_text(self.state_manager.get_pending_query())}")
                         return
                     debug_log("⚠️ Directed decision ignored without a current wake signal", "voice")
 
@@ -1069,12 +1070,12 @@ class VoiceListener(threading.Thread):
                     debug_log(f"⏭️ Intent judge inconclusive ({intent_judgment.confidence}), checking wake word", "voice")
 
         # Priority 4: Wake word detection (fallback when intent judge unavailable/inconclusive)
-        wake_word = getattr(self.cfg, "wake_word", "jarvis")
+        wake_word = getattr(self.cfg, "wake_word", "atlas")
         aliases = set(getattr(self.cfg, "wake_aliases", [])) | {wake_word}
         fuzzy_ratio = float(getattr(self.cfg, "wake_fuzzy_ratio", 0.78))
 
         wake_detected = is_wake_word_detected(text_lower, wake_word, list(aliases), fuzzy_ratio)
-        debug_log(f"wake word check: '{wake_word}' in '{text_lower}' → {wake_detected}", "voice")
+        debug_log(f"wake word check: '{wake_word}' in '{display_text(text_lower)}' → {wake_detected}", "voice")
 
         if wake_detected:
             # Cancel any pending hot window activation when new query starts
@@ -1091,7 +1092,7 @@ class VoiceListener(threading.Thread):
             # Start thinking tune and show processing message
             self._start_thinking_tune()
             try:
-                print(f"\n✨ Working on it: {self.state_manager.get_pending_query()}")
+                print(f"\n✨ Working on it: {display_text(self.state_manager.get_pending_query())}")
             except Exception:
                 pass
             return
@@ -1113,13 +1114,13 @@ class VoiceListener(threading.Thread):
         if received_during_tts:
             # User spoke during TTS but it wasn't a stop command - this is likely a response
             # to a TTS question that arrived before hot window activated
-            debug_log(f"input ignored (during TTS, not a stop command{intent_info}): {text_lower}", "voice")
+            debug_log(f"input ignored (during TTS, not a stop command{intent_info}): {display_text(text_lower)}", "voice")
             try:
                 print(f"  ⏳ Heard during TTS (waiting for hot window): \"{text_lower[:50]}{'...' if len(text_lower) > 50 else ''}\"", flush=True)
             except Exception:
                 pass
         else:
-            debug_log(f"input ignored (no wake word{intent_info}): {text_lower}", "voice")
+            debug_log(f"input ignored (no wake word{intent_info}): {display_text(text_lower)}", "voice")
 
     @staticmethod
     def _local_time_reply(query: str, wake_word: str, aliases=()) -> Optional[str]:
@@ -1222,7 +1223,7 @@ class VoiceListener(threading.Thread):
         last_voice = getattr(self.state_manager, "_last_voice_time", 0.0)
         if last_voice > 0:
             print(f"  ⏱️ Fin de commande → traitement : {max(0.0, time.time() - last_voice):.2f} s", flush=True)
-        debug_log(f"dispatching query (language: {language}): '{query}'", "voice")
+        debug_log(f"dispatching query (language: {language}): '{display_text(query)}'", "voice")
         from .speech_context import SpeechContext
         speech_context = SpeechContext.capture(
             self._transcript_buffer.get_last_seconds(self._buffer_duration),
@@ -1505,7 +1506,7 @@ class VoiceListener(threading.Thread):
                     print(f"🔇 Low confidence ({confidence:.2f}): \"{seg.text.strip()[:50]}...\"", flush=True)
                 else:
                     # Very low confidence - debug only
-                    debug_log(f"segment filtered (confidence={confidence:.2f}): '{seg.text}'", "voice")
+                    debug_log(f"segment filtered (confidence={confidence:.2f}): '{display_text(seg.text)}'", "voice")
                 continue
 
             filtered.append(seg)
@@ -1829,10 +1830,10 @@ class VoiceListener(threading.Thread):
 
         separator = "" if self._first_utterance else f"\n{'─' * 50}"
         self._first_utterance = False
-        print(f"{separator}\n📝 Heard: \"{text}\"", flush=True)
+        print(f"{separator}\n📝 Heard: \"{display_text(text)}\"", flush=True)
 
         if self._is_repetitive_hallucination(text):
-            debug_log(f"rejected repetitive hallucination: '{text[:80]}...'", "voice")
+            debug_log(f"rejected repetitive hallucination: '{display_text(text)[:80]}...'", "voice")
             self.state_manager.check_hot_window_expiry(self.cfg.voice_debug)
             return
 
@@ -2595,7 +2596,7 @@ class VoiceListener(threading.Thread):
             self._start_transcription_worker()
 
             # Show ready message only after stream is confirmed active
-            wake_word = getattr(self.cfg, "wake_word", "jarvis").lower()
+            wake_word = getattr(self.cfg, "wake_word", "atlas").lower()
             wake_title = wake_word.title()
             print(f"\n{'─' * 50}\n🎙️  Microphone initialisé. ATLAS prépare son annonce vocale.", flush=True)
             print(f"      Pour l'appeler : \"{wake_title}, puis votre demande.\"", flush=True)

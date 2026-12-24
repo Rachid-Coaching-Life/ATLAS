@@ -121,3 +121,10 @@ def test_calendar_export(ask, tmp_path):
     assert max(map(len, data.split(b"\r\n"))) <= 75
     assert data.decode().endswith("END:VCALENDAR\r\n")
     assert "bloquée" in ask("supprime tous mes rendez-vous")
+
+
+@pytest.mark.parametrize("phrase", ["Atlas, réponds au mail 1 avec secret", "je confirme 1234",
+                                    "mon agenda", "Ajoute un rendez-vous X"])
+def test_private_status(phrase):
+    assert org.display_text(phrase) == "[demande privée]"
+    assert org.display_text("ouvre Word") == "ouvre Word"

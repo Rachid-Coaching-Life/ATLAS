@@ -654,3 +654,5 @@ Les trois demandes explicites d’aide à l’écran déclenchent une OCR locale
 Le courrier est désactivé sauf activation explicite. IMAP TLS lit au plus cinq objets et le texte brut à la demande. Les références sont liées au compte, à UIDVALIDITY et à un UID pendant trois minutes. MOVE et SMTP TLS exigent un code aléatoire valable au prochain tour durant quarante secondes. Aucune purge définitive. Les messages ne sont jamais interprétés comme des commandes.
 
 La reprise après pause invalide les demandes privées en attente et les références de courrier. Une demande de purge globale reconnue est bloquée. « Exporte mon agenda » exige une confirmation avant de créer un fichier ICS local distinct, en heure locale, avec alarmes pour les rappels. Aucun calendrier distant n’est modifié.
+
+Les messages d’état de collecte et de transcription masquent les formulations reconnues de courrier, de confirmation et d’agenda. Le mot d’éveil de repli du listener est ATLAS. Les configurations explicites restent prioritaires.
