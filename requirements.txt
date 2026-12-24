@@ -19,7 +19,9 @@ pytesseract==0.3.13
 # Local, read-only PDF text extraction (no OCR or network)
 pypdf==5.9.0
 Pillow==10.4.0
-webrtcvad==2.0.10
+# Same webrtcvad import on Windows without requiring a local MSVC toolchain.
+webrtcvad-wheels==2.0.14.post1; sys_platform == "win32"
+webrtcvad==2.0.10; sys_platform != "win32"
 rapidfuzz==3.6.1
 pynput>=1.7.6
 geoip2==4.8.0
