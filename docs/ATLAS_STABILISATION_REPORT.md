@@ -2,6 +2,38 @@
 
 **Décision — validation refusée.** Des tests de publication et de liens symboliques restent en échec. La CI hébergée n’est pas attestée. Conserver l’installation opérationnelle du GTR7. Aucune nouvelle fonction ajoutée.
 
+## Reprise du 25 décembre 2026 — validation toujours refusée
+
+Point de départ [729d72b](https://github.com/Rachid-Coaching-Life/ATLAS/commit/729d72b7867c6e9e9a9edec00828432edd777d14). Les deux passages ci-dessous portent sur [a9eebda62d5e1cc6c570d8422b0bd5f191c29b66](https://github.com/Rachid-Coaching-Life/ATLAS/commit/a9eebda62d5e1cc6c570d8422b0bd5f191c29b66), arbre `5516377b4e0661dbb2aec0993672ac02ff9757c4`. Le rapport est publié séparément. Aucun changement de main, de l’installation opérationnelle du GTR7 ou des droits Windows.
+
+### Résultats sur le même commit
+
+Clone neuf de develop-atlas, Windows, Python 3.11.9, Qt hors écran, sonde de recherche compilée. Commande `python -X faulthandler -m pytest -q -ra --tb=short --durations=20` avec cache, dossier temporaire et XML JUnit distincts. Contrôle du SHA et de la propreté du clone avant chaque passage.
+
+| Passage | Réussis | Échecs | Erreurs | Ignorés | Désélectionnés | Avertissements | Durée |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| A | 6262 | 18 | 0 | 68 | 2 | 3 | 17 min 23 s |
+| B | 6262 | 18 | 0 | 68 | 2 | 3 | 17 min 13 s |
+
+Les 6348 identifiants ont les mêmes statuts. Les deux commandes retournent 1. Le cas supplémentaire vérifie la variable Git vide. Aucune exclusion ajoutée. Les 68 motifs individuels figurent dans ATLAS-cloture-preuves.zip. Ils couvrent notamment les sémantiques POSIX et Linux, les liens soumis à privilège, macOS et les composants facultatifs absents. Les deux mesures manuelles Ollama restent hors sélection selon pytest.ini. Un test ignoré faute de permission reste à qualifier sur un hôte compatible.
+
+### Causes établies et limites
+
+- **Git** — [8dbd9c5](https://github.com/Rachid-Coaching-Life/ATLAS/commit/8dbd9c59029a83dfdbe2e01d1010da95469d1add). La restauration globale par `patch.dict(os.environ)` conservait une chaîne vide dans Python mais supprimait la variable native Windows. Git héritait du compteur et de la clé sans `GIT_CONFIG_VALUE_0`. Dans un dépôt temporaire, `git init` passait de 0 à 128 après le chargement des réglages. La substitution ciblée de `get_config_path` dans les deux assistants conserve le résultat 0 avant et après. Le test de régression crée une valeur vide dans un processus enfant. Les 11 scénarios progressent jusqu’au premier push vers leur dépôt temporaire, où sh.exe échoue.
+- **Bash** — [eac82ea](https://github.com/Rachid-Coaching-Life/ATLAS/commit/eac82ea755af0c9010fe4200ba9387f7626fcc37). Résolution de Bash à partir de Git pour Windows ou du PATH sur Unix, scripts de simulation en LF et chemins adaptés. Les quatre scénarios trouvent Bash. Même hors dépôt, `bash --version` échoue lors de `NtCreateDirectoryObject` sous `\BaseNamedObjects\msys-…` avec `0xC0000022`. Ce refus précède les scripts. Les 15 scénarios Git et Bash restent non qualifiés.
+- **Liens** — WinError 1314 reproduit directement à la création. Un test de sortie du site et deux tests du stockage vectoriel (Python et FAISS) échouent avant leur assertion. Les deux variantes du glob parent et les cas de route parente et de modèle externe réussissent. Ces contrôles ne couvrent pas les liens réels. Aucun remplacement par une copie ou un faux lien.
+- **Incident natif** — Le signal antérieur `0xc0000008` (handle invalide) pendant un import et la sortie `0xc0000005` (violation d’accès) ne désignent pas à eux seuls le module responsable. Dix processus distincts ont chargé FAISS, PyQt6, Torch, ONNX Runtime et CTranslate2 dans dix ordres différents. Chaque processus a effectué vingt recherches sur un index L2 et des conversions QImage vers QPixmap avec traitement des événements. Dix codes de sortie nuls, deux suites sans arrêt. Aucun vidage exploitable pour établir la cause. [Codes Windows](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-erref/596a1078-e883-4972-9bbc-49e60bebca55).
+
+### GitHub Actions
+
+[Correction a9eebda](https://github.com/Rachid-Coaching-Life/ATLAS/commit/a9eebda62d5e1cc6c570d8422b0bd5f191c29b66) — historique complet rétabli avec `fetch-depth: 0`, identifiants non persistés, permission `contents: read`. Le workflow conserve les contrôles unitaires et ajoute deux passages complets distincts par système sur Windows et Ubuntu avec sonde compilée, contrôle du SHA et artefacts JUnit. YAML chargé et blocs Python compilés localement. La profondeur de récupération intervient après démarrage et ne peut expliquer l’absence d’exécution.
+
+Le propriétaire a confirmé via gh que les actions sont activées, toutes autorisées et sans obligation de SHA épinglé. Son trousseau est accessible depuis son PowerShell. Le processus isolé reçoit HTTP 401 sur `gh api user`. Le connecteur GitHub a créé les arbres et commits puis avancé la référence sans force. Le contenu distant est identique à l’arbre local. `tests.yml` est actif et accepte les push sur develop-atlas sans filtre de chemins ni instruction de saut dans les messages. La version sur main ne propose pas de lancement manuel. GitHub examine le workflow de la référence poussée pour un push. [Déclencheurs GitHub](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows).
+
+Au contrôle, 91 exécutions sur demande de fusion et 8 sur push vers d’autres branches. Des événements de push existent pour c9fb972 et e92eee2 sans exécution correspondante sur develop-atlas. Aucun résultat pour le [SHA testé](https://api.github.com/repos/Rachid-Coaching-Life/ATLAS/actions/runs?head_sha=a9eebda62d5e1cc6c570d8422b0bd5f191c29b66) ni lien de qualification disponible dans [Actions sur develop-atlas](https://github.com/Rachid-Coaching-Life/ATLAS/actions?query=branch%3Adevelop-atlas). La cause du non-déclenchement reste ouverte. Ne pas déduire une réussite Linux ou Windows de la configuration du workflow.
+
+## Historique antérieur à la reprise
+
 ## Référence et traçabilité
 
 - Dépôt [Rachid-Coaching-Life/ATLAS](https://github.com/Rachid-Coaching-Life/ATLAS), branche exclusive develop-atlas.
