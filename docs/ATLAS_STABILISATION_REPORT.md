@@ -1,6 +1,38 @@
 # Stabilisation d’ATLAS sur develop-atlas
 
-**Décision — validation refusée.** Des tests de publication et de liens symboliques restent en échec. La CI hébergée n’est pas attestée. Conserver l’installation opérationnelle du GTR7. Aucune nouvelle fonction ajoutée.
+## Clôture avec réserves techniques — 25 décembre 2026
+
+Le propriétaire clôt la phase d’assainissement et retient `develop-atlas` comme base de développement pour la conception d’ATLAS conformément au cahier des charges. Cette décision ne vaut pas validation intégrale des tests. La révision avant publication de ce bilan est [0be8e97](https://github.com/Rachid-Coaching-Life/ATLAS/commit/0be8e97a83069dc6375b9ce6d140bc094096a973). Le commit de clôture modifie uniquement ce rapport.
+
+### Résultats retenus
+
+- Sur [a9eebda](https://github.com/Rachid-Coaching-Life/ATLAS/commit/a9eebda62d5e1cc6c570d8422b0bd5f191c29b66), chacune des deux suites complètes a donné 6 262 réussites, 18 échecs, 0 erreur, 68 tests ignorés et 2 désélectionnés.
+- Sur [10b61f4](https://github.com/Rachid-Coaching-Life/ATLAS/commit/10b61f481871a78dd62391257ee1de61344b2886), le passage ciblé des 18 cas dans PowerShell natif a donné 15 réussites (11 promotions Git et 4 scénarios Bash) et 3 échecs en 20,24 s. Ces résultats portent uniquement sur les cas rejoués. Aucun total de suite complète n’est recalculé à partir de ce passage.
+
+### Trois tests Windows non qualifiés
+
+Les trois tests ont échoué à la création du lien symbolique avec `WinError 1314`, avant de vérifier le comportement attendu. Une sonde indépendante a confirmé le refus pour les fichiers et les répertoires. Aucun des trois cas ne compte comme réussi.
+
+| Test | Comportement restant à vérifier |
+| --- | --- |
+| `tests/test_public_website.py::test_output_symlink_does_not_modify_its_target` | Le générateur doit refuser un répertoire de sortie lié à une cible externe, préserver le fichier privé et ne pas créer de page dans cette cible. |
+| `tests/test_vector_store_isolation.py::test_symlink_and_resolved_path_share_updates[python]` | Le stockage Python doit rendre visible depuis le chemin réel une mise à jour effectuée via le lien. |
+| `tests/test_vector_store_isolation.py::test_symlink_and_resolved_path_share_updates[faiss]` | Le stockage FAISS doit rendre visible la même mise à jour via le chemin réel. |
+
+### Autres réserves
+
+- **Incident natif inexpliqué.** Un signal `0xc0000008` (handle invalide) a été observé pendant un import de FAISS et un arrêt `0xc0000005` (violation d’accès) a été relevé ultérieurement. Le lien causal entre ces observations reste inconnu. Dix essais en processus distincts et les deux passages complets n’ont pas reproduit l’arrêt. Aucune cause racine n’est établie et aucune responsabilité n’est attribuée à FAISS.
+- **CI Windows et Linux non qualifiée.** GitHub a refusé le lancement manuel avec HTTP 422 malgré deux lectures de politique indiquant `enabled: true`. La cause reste indéterminée. Les investigations sur les environnements virtuels et la CI sont arrêtées. Les machines virtuelles personnelles sont exclues de toute qualification.
+
+### Preuves conservées hors dépôt
+
+Les archives `ATLAS-preuves.zip` et `ATLAS-cloture-preuves.zip` conservent les campagnes antérieures. Le passage ciblé est documenté par `ATLAS-18-native.log`, `ATLAS-18-native.xml` et `ATLAS-18-comparaison.json`. Empreinte SHA-256 du XML natif `1AB5491BCF9D32E92E7BF16048052D6D344260BDB47450BEF3FEE99384060798`.
+
+---
+
+## Historique des campagnes
+
+Les décisions et contrôles restants ci-dessous décrivent les états antérieurs. La décision de clôture en tête du rapport fait foi.
 
 ## Reprise du 25 décembre 2026 — validation toujours refusée
 
