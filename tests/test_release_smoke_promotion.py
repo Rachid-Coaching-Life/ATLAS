@@ -2,7 +2,6 @@
 import os
 from pathlib import Path
 import subprocess
-import shutil
 
 import pytest
 import yaml
@@ -15,7 +14,7 @@ def git(path, *args):
 
 
 @pytest.mark.parametrize("tested_ref", ["develop", "stale", "feature", "default_validation", "explicit_validation", "feature_ref", "failed_build", "cancelled_build", "missing_input", "diverged_main", "adversarial_ref"])
-def test_smoke_promotion_preserves_main_for_unqualified_commits(tmp_path, tested_ref, monkeypatch):
+def test_smoke_promotion_preserves_main_for_unqualified_commits(tmp_path, tested_ref, monkeypatch, release_shell):
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     remote = tmp_path / "origin.git"
@@ -74,9 +73,9 @@ def test_smoke_promotion_preserves_main_for_unqualified_commits(tmp_path, tested
         "${{ secrets.GITHUB_TOKEN }}": "synthetic-unused-token",
         "${{ github.repository }}": "synthetic/repository",
     }
-    environment = dict(os.environ, GITHUB_OUTPUT=str(outputs))
+    environment = dict(os.environ, GITHUB_OUTPUT=outputs.as_posix())
     environment.update({key: bindings[value] for key, value in promotion["env"].items()})
-    result = subprocess.run(["bash", "-c", promotion["run"]], cwd=checkout,
+    result = subprocess.run([release_shell, "-c", promotion["run"]], cwd=checkout,
                             env=environment, capture_output=True, text=True, timeout=10)
     published = git(remote, "rev-parse", "main")
     assert published == (tested if tested_ref == "develop" else protected_main), result.stdout + result.stderr
@@ -89,11 +88,12 @@ def test_smoke_promotion_preserves_main_for_unqualified_commits(tmp_path, tested
     binaries.mkdir()
     stub = binaries / "gh"
     stub.write_text('#!/bin/sh\nprintf "%s\\n" "$*" >> "$JARVIS_TEST_COMMAND_LOG"\n')
+    stub.write_bytes(stub.read_bytes().replace(b"\r\n", b"\n"))
     stub.chmod(0o755)
     environment.update({key: bindings[value] for key, value in dispatch["env"].items()})
-    environment["PATH"] = str(binaries) + os.pathsep + os.environ["PATH"]
-    environment["JARVIS_TEST_COMMAND_LOG"] = str(commands)
-    dispatched = subprocess.run([shutil.which("bash"), "-c", dispatch["run"]],
+    environment["PATH"] = os.pathsep.join([str(binaries), str(Path(release_shell).parent), os.defpath])
+    environment["JARVIS_TEST_COMMAND_LOG"] = commands.as_posix()
+    dispatched = subprocess.run([release_shell, "-c", dispatch["run"]],
                                cwd=checkout, env=environment, capture_output=True, text=True, timeout=10)
     assert dispatched.returncode == 0, dispatched.stdout + dispatched.stderr
     assert commands.exists() == (tested_ref == "develop")

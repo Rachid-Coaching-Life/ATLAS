@@ -481,3 +481,23 @@ def make_speech_backend(monkeypatch, tmp_path):
         if worker is not None:
             worker.join(timeout=3)
             assert not worker.is_alive(), 'Owned speech worker did not finish'
+
+
+@pytest.fixture
+def release_shell():
+    """Use Git for Windows' Bash, not the Windows WSL launcher."""
+    import shutil
+
+    if sys.platform == "win32":
+        git = shutil.which("git")
+        if not git:
+            pytest.fail("Release qualification requires Git for Windows")
+        for root in Path(git).resolve().parents:
+            shell = root / "usr" / "bin" / "bash.exe"
+            if shell.is_file():
+                return str(shell)
+        pytest.fail("Git for Windows Bash was not found beside Git")
+    shell = shutil.which("bash")
+    if not shell:
+        pytest.fail("Release qualification requires Bash")
+    return shell
