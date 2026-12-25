@@ -340,7 +340,7 @@ def isolated_voice_settings():
             "memory_enrichment_source": "diary", "location_enabled": False,
             "tts_enabled": False, "mcps": {},
         }))
-        with patch.dict(os.environ, {"JARVIS_CONFIG_PATH": str(path)}):
+        with patch("jarvis.config.get_config_path", return_value=path):
             cfg = load_settings()
     return replace(cfg, llm_chat_model=selected.llm_chat_model,
                    ollama_chat_model=selected.llm_chat_model, fast_model=selected.fast_model)

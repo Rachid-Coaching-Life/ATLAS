@@ -44,7 +44,7 @@ def comparison_settings(base_url: str, model: str, *, fast_model: str = "", api_
             "db_path": ":memory:", "location_enabled": False,
             "mcps": {}, "tts_enabled": False, "memory_enrichment_source": "diary",
         }))
-        with patch.dict(os.environ, {"JARVIS_CONFIG_PATH": str(path)}):
+        with patch("jarvis.config.get_config_path", return_value=path):
             cfg = load_settings()
     # Credentials are held in memory and excluded from benchmark files.
     return replace(cfg, llm_api_key=api_key, sqlite_vss_path=None,

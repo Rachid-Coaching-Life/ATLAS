@@ -442,3 +442,25 @@ def test_comparison_uses_the_explicit_models_without_user_config_migrations(prov
     cfg = comparison_settings('http://127.0.0.1:1234', chat, fast_model=fast, provider=provider)
     assert resolve_model(cfg, Tier.CHAT) == chat
     assert resolve_model(cfg, Tier.FAST) == fast
+
+
+def test_settings_preserve_empty_inherited_git_values(tmp_path):
+    """Restoring all of os.environ deletes empty values from the Win32 block."""
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+
+    root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(root), str(root / "src")]))
+    # Include an empty value in the initial native environment, before Python.
+    index = int(env.get("GIT_CONFIG_COUNT", "0"))
+    env["GIT_CONFIG_COUNT"] = str(index + 1)
+    env[f"GIT_CONFIG_KEY_{index}"] = "atlas.test"
+    env[f"GIT_CONFIG_VALUE_{index}"] = ""
+    subprocess.run([sys.executable, "-c", """
+from evals.query_context_comparison import comparison_settings
+import subprocess
+comparison_settings("http://127.0.0.1:11434", "fixture")
+assert subprocess.check_output(["git", "config", "--get", "atlas.test"]).strip() == b""
+"""], env=env, cwd=tmp_path, check=True, timeout=60)
