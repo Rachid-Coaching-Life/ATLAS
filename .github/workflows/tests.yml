@@ -5,12 +5,18 @@ on:
   push:
     branches: [ main, develop, develop-atlas ]
 
+permissions:
+  contents: read
+
 jobs:
   unit:
     name: Unit tests (Linux, Python 3.11)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -46,6 +52,9 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -63,6 +72,9 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -80,6 +92,9 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -98,6 +113,9 @@ jobs:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
@@ -127,3 +145,58 @@ jobs:
           env['JARVIS_SEARCH_PROBE_EXE'] = str(Path('build/search-native/dist/search-probe', executable).resolve())
           subprocess.run([sys.executable, '-m', 'pytest', '-q', '-m', 'integration',
                           'tests/test_search_http.py'], env=env, check=True)
+
+  full-suite:
+    if: github.ref == 'refs/heads/develop-atlas'
+    name: Full suite (${{ matrix.os }}, run ${{ matrix.pass }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+        pass: [1, 2]
+    env:
+      PYTHONUTF8: '1'
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y portaudio19-dev libegl1 libxkbcommon0 libxcb-cursor0
+      - run: python -m pip install -r requirements.txt
+      - name: Build native probe and run complete suite
+        shell: python
+        run: |
+          import os, shutil, subprocess, sys
+          from pathlib import Path
+          assert subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip() == os.environ['GITHUB_SHA']
+          # A narrow source copy avoids shadowing stdlib types with tools/types.py.
+          probe_source = Path('build/search-native/source')
+          probe_source.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile('src/jarvis/tools/search_http.py', probe_source / 'search_http.py')
+          subprocess.run([sys.executable, '-m', 'PyInstaller', '--noconfirm', '--clean',
+                          '--onedir', '--name', 'search-probe', '--paths', str(probe_source),
+                          '--additional-hooks-dir', 'installer/hooks',
+                          '--distpath', 'build/search-native/dist', '--workpath', 'build/search-native/work',
+                          '--specpath', 'build/search-native', 'tests/fixtures/search_transport_probe.py'], check=True)
+          env = os.environ.copy()
+          executable = 'search-probe.exe' if os.name == 'nt' else 'search-probe'
+          env['JARVIS_SEARCH_PROBE_EXE'] = str(Path('build/search-native/dist/search-probe', executable).resolve())
+          report = Path(os.environ['RUNNER_TEMP']) / 'full.xml'
+          sys.exit(subprocess.call([sys.executable, '-X', 'faulthandler', '-m', 'pytest',
+                    '-q', '-ra', '--tb=short', '--durations=20', '--junitxml', str(report)], env=env))
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: full-${{ github.sha }}-${{ matrix.os }}-${{ matrix.pass }}
+          path: ${{ runner.temp }}/full.xml
+          if-no-files-found: error
