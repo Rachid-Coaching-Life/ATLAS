@@ -3,6 +3,11 @@ name: Release Smoke Test
 on:
   workflow_dispatch:
     inputs:
+      qualification_only:
+        description: Run the develop-atlas test matrix without building or releasing
+        type: boolean
+        required: false
+        default: false
       validate_only:
         description: Build and test installers without publishing a release
         type: boolean
@@ -14,8 +19,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  qualification:
+    if: inputs.qualification_only && inputs.validate_only && github.ref == 'refs/heads/develop-atlas'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/tests.yml
+
   # Generate a dev version string from the commit SHA
   generate-version:
+    if: ${{ !inputs.qualification_only }}
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.compute.outputs.version }}
@@ -26,6 +38,7 @@ jobs:
 
   # Build + smoke-test all platforms using the reusable workflow
   build-desktop:
+    if: ${{ !inputs.qualification_only }}
     needs: [generate-version]
     uses: ./.github/workflows/build-desktop.yml
     with:
@@ -37,7 +50,7 @@ jobs:
   release:
     needs: [build-desktop]
     runs-on: ubuntu-latest
-    if: success()
+    if: success() && !inputs.qualification_only
     timeout-minutes: 5
 
     permissions:
